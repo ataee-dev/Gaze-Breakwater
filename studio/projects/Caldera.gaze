@@ -1,0 +1,35 @@
+{
+  "title": "CALDERA  /  Copper Quay",
+  "format": 2, "duration": 3600, "fps": 60,
+  "script": "-- @procedural\n-- Gaze Player loads the matching studio/scripts module.\nfunction on_start() build_quay(8721) end",
+  "actors": [], "motion": [], "cues": [],
+  "shots": [
+    {
+      "label": "01  /  Strand", "time": 0, "ease": 2,
+      "camera": {
+        "eye": [0,1.76,31], "target": [0,2.38,0], "fov": 63,
+        "sky": {"hour": 14.85, "fog": 0.115},
+        "graphics": {"ao": 0.9, "radius": 0.6, "contrast": 1.04, "vignette": 0.45, "taa": false, "clouds": 0.42},
+        "grade": {"exposure": -0.28, "saturation": 1.14, "warmth": 0.1, "bloom": 0.82, "focus": 16, "blur": 0, "bars": 0, "fade": 0}
+      }
+    },
+    {
+      "label": "02  /  Flashback", "time": 1, "ease": 2,
+      "camera": {
+        "eye": [-6,4,11], "target": [0,1,0], "fov": 57,
+        "sky": {"hour": 14.85, "fog": 0.115},
+        "graphics": {"ao": 1, "taa": false},
+        "grade": {"exposure": -0.36, "saturation": 1.12, "warmth": 0.18, "bloom": 1.22, "focus": 13, "blur": 0.08, "bars": 0.075, "fade": 0}
+      }
+    },
+    {
+      "label": "03  /  Harbour crane", "time": 2, "ease": 2,
+      "camera": {
+        "eye": [-15,33,49], "target": [0,4,-3], "fov": 53,
+        "sky": {"hour": 14.85, "fog": 0.115},
+        "graphics": {"ao": 0.86, "taa": false},
+        "grade": {"exposure": -0.52, "saturation": 1.12, "warmth": 0.14, "bloom": 0.9, "focus": 62, "blur": 0.02, "bars": 0.068, "fade": 0}
+      }
+    }
+  ]
+}

@@ -1,3 +1,56 @@
+# Gaze Breakwater · Aurelia
+
+**Strada del Lago** is a 2.66 km mountain highway in Gaze Engine. Drive the open-top Ferrari 458 through traffic along the lakeshore as the last sunlight reaches the road. Switch to the hood camera for a close view of the wet surface or let the orbit camera circle the car.
+
+[![Aurelia in chase view at sunset](media/Aurelia/Chase.png)](media/Aurelia/Chase.png)
+
+| Orbit | Hood |
+|---|---|
+| [![Front three-quarter view](media/Aurelia/Orbit.png)](media/Aurelia/Orbit.png) | [![Accelerating on the lakeside road](media/Aurelia/Hood.png)](media/Aurelia/Hood.png) |
+
+[Scene and Lua](Aurelia/Aurelia.gaze) · [Native driver](Aurelia/Strada.cpp) · [Asset credits](Aurelia/assets/SOURCES.md) · [Caldera city and gameplay video](#gaze-breakwater--caldera)
+
+## Run Aurelia
+
+Use CMake 3.20+, a C++20 compiler and OpenGL 4.5. The first Aurelia build also needs internet access and Node.js 22+ with npx. The build downloads the pinned Ferrari model, checks the file hash and decodes it locally using glTF Transform. Its redistribution terms could not be verified, so the repository contains the importer in place of the model binary. Subsequent builds reuse the decoded file. No Node or network connection is required during play.
+
+Run these commands from the repository root.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --target Aurelia --parallel 4
+./build/bin/Aurelia
+```
+
+With Visual Studio on Windows, launch `.\build\bin\Release\Aurelia.exe`. Keep the source folder in place. The Aurelia target loads its scene, shaders and assets there. The native driver populates the world at startup. Opening the shot file alone in a generic player only provides the camera definitions.
+
+| Input | Action |
+|---|---|
+| W / S | Accelerate / brake |
+| A / D | Steer |
+| Space | Handbrake |
+| C | Cycle chase, hood and orbit |
+| R | Reset car, traffic, damage and debris |
+| T | Toggle wet and dry asphalt |
+| Esc | Exit |
+
+Default output is 1920 × 1080 on High. Use `--quality medium` or reduce resolution on slower hardware. Ultra and Cinematic enable cascaded shadows and screen-space reflections. The 8192 limit applies to each axis and requires sufficient GPU memory. The 60 FPS target has not been measured on a physical laptop.
+
+```sh
+./build/bin/Aurelia --quality ultra --camera 3 --demo
+./build/bin/Aurelia --size 1600 900 --quality medium --dry
+./build/bin/Aurelia --camera 2 --demo --seconds 3.25 --capture hood.png
+./build/bin/Aurelia --impact-test --seconds 1.21 --capture contact.png
+```
+
+Driving input takes over from the demo. The native vehicle simulation runs at 120 Hz with at most eight catch-up steps. It uses a bicycle model with combined tire grip and damped pitch, roll and heave. Traffic follows lanes. Impacts deform the body visually and emit sparks and up to 48 dynamic fragments simulated by Gaze's Jolt integration. The vehicle itself uses simplified contact response. The renderer instances roadside meshes, switches median LOD at 38 m, culls distant foliage and uses BC1 for large opaque color maps on compatible hardware.
+
+## راه‌اندازی فارسی
+
+برای اجرای صحنهٔ رانندگی، دستورهای بخش Run Aurelia را از ریشهٔ مخزن اجرا کنید. بار اول مدل فراری خودکار دریافت می‌شود. کلید C دوربین را تغییر می‌دهد، T جاده را خیس یا خشک می‌کند و R خودرو و ترافیک را به نقطهٔ شروع برمی‌گرداند. برای سایه‌ها و بازتاب‌های دقیق‌تر از گزینهٔ `--quality ultra` استفاده کنید.
+
+---
+
 # Gaze Breakwater · Caldera
 
 **Copper Quay** is a destructible waterfront district built in [Gaze Engine](https://github.com/ataee-dev/Gaze-engine/tree/da76dd851d683578c55fe6e104fdbb60fc80ead0). Aim at the clock tower across the intersection, fire, then press **2** to watch the façade lose its supports in slow motion.

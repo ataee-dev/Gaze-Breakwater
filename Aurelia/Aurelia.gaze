@@ -1,0 +1,135 @@
+{
+  "format": 2,
+  "title": "AURELIA | Strada del Lago",
+  "fps": 60,
+  "duration": 3600,
+  "actors": [],
+  "motion": [],
+  "cues": [],
+  "shots": [
+    {
+      "label": "Follow",
+      "time": 0,
+      "ease": 2,
+      "camera": {
+        "eye": [
+          0.12,
+          1.67,
+          6.12
+        ],
+        "target": [
+          0,
+          1.12,
+          -6.5
+        ],
+        "fov": 46,
+        "grade": {
+          "exposure": -0.36,
+          "saturation": 1.09,
+          "warmth": 0.21,
+          "bloom": 0.56,
+          "focus": 6,
+          "blur": 0,
+          "bars": 0,
+          "fade": 0
+        },
+        "graphics": {
+          "taa": false,
+          "clouds": 0.2,
+          "contrast": 1.035,
+          "vignette": 0.44,
+          "ao": 0.87,
+          "radius": 0.62
+        },
+        "sky": {
+          "hour": 17.4,
+          "wet": 0.68,
+          "fog": 0.082
+        }
+      }
+    },
+    {
+      "label": "Bonnet",
+      "time": 1,
+      "ease": 2,
+      "camera": {
+        "eye": [
+          -0.31,
+          1.13,
+          -1.06
+        ],
+        "target": [
+          -0.31,
+          0.87,
+          -12
+        ],
+        "fov": 65,
+        "grade": {
+          "exposure": -0.36,
+          "saturation": 1.09,
+          "warmth": 0.21,
+          "bloom": 0.56,
+          "focus": 6,
+          "blur": 0,
+          "bars": 0,
+          "fade": 0
+        },
+        "graphics": {
+          "taa": false,
+          "clouds": 0.2,
+          "contrast": 1.035,
+          "vignette": 0.44,
+          "ao": 0.87,
+          "radius": 0.62
+        },
+        "sky": {
+          "hour": 17.4,
+          "wet": 0.68,
+          "fog": 0.082
+        }
+      }
+    },
+    {
+      "label": "Orbit",
+      "time": 2,
+      "ease": 2,
+      "camera": {
+        "eye": [
+          4,
+          1.25,
+          4
+        ],
+        "target": [
+          0,
+          0.69,
+          0
+        ],
+        "fov": 35,
+        "grade": {
+          "exposure": -0.36,
+          "saturation": 1.09,
+          "warmth": 0.21,
+          "bloom": 0.56,
+          "focus": 6,
+          "blur": 2.45,
+          "bars": 0,
+          "fade": 0
+        },
+        "graphics": {
+          "taa": false,
+          "clouds": 0.2,
+          "contrast": 1.035,
+          "vignette": 0.44,
+          "ao": 0.87,
+          "radius": 0.62
+        },
+        "sky": {
+          "hour": 17.4,
+          "wet": 0.68,
+          "fog": 0.082
+        }
+      }
+    }
+  ],
+  "script": "function on_frame(t,dt)\n    if mode==3 then\n        local az=t*.39+.86\n        camera(5.52*math.sin(az),1.37+.53*math.sin(t*.51),5.52*math.cos(az),0,.69,0,35)\n        grade(\"focus\",5.5)\n    end\nend"
+}

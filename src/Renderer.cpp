@@ -128,6 +128,10 @@ struct Mesh {
                 kind = 6 + i;
         col = b.color >= 0 ? ids.at(2 * b.color + 1) : 0;
         nrm = b.normal >= 0 ? ids.at(2 * b.normal) : 0;
+        if (b.meshName == "Meadow") kind = 21;
+        if (b.meshName == "Brush") kind = 22;
+        if (b.meshName == "Median") kind = 23;
+        if (b.meshName == "MedianFar") kind = 24;
         count = int(b.indices.size());
         original = b.transforms;
         source = b.source;
@@ -247,14 +251,14 @@ class GLRenderer final : public Renderer {
     void environment(GLuint id, float time) {
         glProgramUniform4f(id, 17, atm.sun.x, atm.sun.y, atm.sun.z, time);
         glProgramUniform4f(id, 18, atm.rain, atm.snow, atm.mist, atm.wet);
-        glProgramUniform1i(id, 72, procedural);
+        if (!opt.highway) glProgramUniform1i(id, 72, procedural);
         if (id == sky)
             return;
         glProgramUniform4f(id, 19, atm.car.x, atm.car.y, atm.car.z, atm.speed);
         glProgramUniform4f(id, 20, atm.heading.x, atm.heading.y, atm.heading.z, atm.brake);
         glProgramUniform4f(id, 21, atm.cover, atm.slip, atm.distance, atm.length);
         int count = std::min(6, int(atm.flashes.size()));
-        glProgramUniform1i(id, 65, count);
+        if (!opt.highway) glProgramUniform1i(id, 65, count);
         if (count)
             glProgramUniform4fv(id, 66, count, value_ptr(atm.flashes.front()));
         int n = std::min(6, int(lights.size()));
@@ -355,9 +359,19 @@ class GLRenderer final : public Renderer {
         Frustum frustum(vp);
         // Water reads a snapshot of all opaque geometry. Never sample the active draw target.
         bool copied = false;
-        for (int layer = 0; layer < (pass == 0 ? 2 : 1); ++layer)
+        // Blend the windshield and headlight covers over the completed opaque scene.
+        int layers = pass == 0 ? (opt.highway ? 3 : 2) : 1;
+        for (int layer = 0; layer < layers; ++layer) {
+            if (layer == 2) {
+                glEnablei(GL_BLEND, 0);
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            }
             for (auto &m : meshes) {
-                if ((m.kind == 1) != (layer == 1))
+                bool glass = opt.highway && m.kind == 14 && m.mat.alpha < 1;
+                if (glass && pass == 2)
+                    continue;
+                int materialLayer = (glass && pass == 0) ? 2 : (m.kind == 1 ? 1 : 0);
+                if (layer != materialLayer)
                     continue;
                 if (layer == 1 && refractWater && !copied) {
                     opaque.resize(target.w, target.h, GL_RGBA16F);
@@ -377,13 +391,18 @@ class GLRenderer final : public Renderer {
                     if (opt.cull && !frustum.contains(m.bounds[i]))
                         continue;
                     if (outdoor && opt.cull && m.transforms.size() > 10) {
-                        float cutoff = pass == 2      ? 140.f
+                        float cutoff = m.kind == 21 ? 42.f
+                                       : m.kind == 22 ? 70.f
+                                       : m.kind == 23 ? 38.f
+                                       : m.kind == 24 ? 260.f
+                                       : pass == 2     ? 140.f
                                        : m.kind == 7  ? 95.f
                                        : m.kind == 20 ? 155.f
                                        : m.kind == 2  ? 415.f
                                                       : 280.f;
                         auto diff = vec3(m.bounds[i]) - atm.car;
-                        if (dot(diff, diff) > cutoff * cutoff)
+                        float distance2 = dot(diff, diff);
+                        if (distance2 > cutoff * cutoff || (m.kind == 24 && distance2 <= 38.f * 38.f))
                             continue;
                     }
                     visible.push_back(m.transforms[i]);
@@ -417,6 +436,9 @@ class GLRenderer final : public Renderer {
                 glDrawElementsInstanced(GL_TRIANGLES, m.count, GL_UNSIGNED_INT, nullptr,
                                         GLsizei(visible.size()));
             }
+            if (layer == 2)
+                glDisablei(GL_BLEND, 0);
+        }
         if (procedural && pass == 2)
             glDisable(GL_POLYGON_OFFSET_FILL);
         if (outdoor && pass == 0) {
@@ -493,7 +515,16 @@ class GLRenderer final : public Renderer {
             int w, h, n;
             auto px = stbi_load_from_memory(img.bytes.data(), int(img.bytes.size()), &w, &h, &n, 4);
             require(px, "Image decode failed");
-            auto id = ids[i] = texture(w, h, i % 2 ? GL_SRGB8_ALPHA8 : GL_RGBA8, true);
+            GLenum fmt=i%2 ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+            // BC1 for large opaque color maps. Keep alpha masks and normal maps intact.
+            if(opt.highway && i%2 && n==3 && w>=1024 && h>=1024) {
+                GLint count=0;
+                glGetIntegerv(GL_NUM_EXTENSIONS,&count);
+                for(int ext=0;ext<count;ext++)
+                    if(std::string((const char*)glGetStringi(GL_EXTENSIONS,ext))=="GL_EXT_texture_compression_s3tc")
+                        fmt=0x8C4C; // GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
+            }
+            auto id=ids[i]=texture(w,h,fmt,true);
             glTextureSubImage2D(id, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px);
             glGenerateTextureMipmap(id);
             stbi_image_free(px);
@@ -676,7 +707,10 @@ class GLRenderer final : public Renderer {
         (validHistory?current:final).bind();
         glDisable(GL_DEPTH_TEST);
         glUseProgram(post);
-        glUniform1i(8, procedural);
+        if (opt.highway) {
+            vec4 sunClip=vp*vec4(atm.sun,0);
+            glUniform4f(9,sunClip.x,sunClip.y,sunClip.w,atm.speed);
+        } else glUniform1i(8, procedural);
         glBindTextureUnit(0, scene.color);
         glBindTextureUnit(1, scene.depth);
         glBindTextureUnit(2, scene.geometry);

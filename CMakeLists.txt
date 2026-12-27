@@ -53,3 +53,5 @@ install(DIRECTORY studio/projects studio/scripts DESTINATION studio)
 if(BUNDLED_GLFW AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   install(DIRECTORY lib DESTINATION .)
 endif()
+
+add_subdirectory(Aurelia)

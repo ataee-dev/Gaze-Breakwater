@@ -32,6 +32,7 @@ struct Camera {
 struct Settings {
     bool balanced = false, cull = true;
     int quality = -1;
+    bool highway = false;
 };
 struct Stats {
     double cpuMs = 0, gpuMs = -1;

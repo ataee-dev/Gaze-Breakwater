@@ -45,7 +45,7 @@ inline Map primitives() {
             b.roughness = .28f;
         }
         if (k == Glass || k == Shard) {
-            b.name = "Glass";
+            b.response = Response::Glass;
             b.roughness = .11f;
             b.metallic = .33f;
         }
@@ -980,6 +980,12 @@ inline int playProcedural(const Project &project, const fs::path &path, const fs
         Atmosphere atm;
         atm.sun = sunAt(cam.sky.hour);
         atm.mist = cam.sky.fog;
+        if(cam.graphics.precipitation.enabled) {
+            atm.rain=cam.sky.rain;
+            atm.snow=cam.sky.snow;
+            atm.wet=cam.sky.wet;
+            atm.cover=cam.sky.cover;
+        }
         atm.car = cam.eye;
         atm.heading = normalize(cam.target - cam.eye);
         atm.particles = f.particles;

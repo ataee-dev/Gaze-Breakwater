@@ -9,8 +9,22 @@ int main(int argc, char **argv) try {
     int width = 1920, height = 1080, view = 1;
     float seconds = 0, fireAt = -1;
     Settings settings{true, true};
+    bool physicalSky=false;
+    std::string weather;
+    auto configure=[&](Camera &c) {
+        if(physicalSky)c.graphics.physicalSky=true;
+        if(!weather.empty()) {
+            bool snow=weather=="--snow";
+            c.graphics.precipitation.enabled=true;
+            c.graphics.precipitation.temperature=snow?-6.f:10.f;
+            c.sky.rain=c.sky.wet=snow?0.f:1.f;
+            c.sky.snow=c.sky.cover=snow?1.f:0.f;
+        }
+    };
     for (int i = 1; i < argc; ++i) {
         std::string flag = argv[i];
+        if (flag == "--rain" || flag == "--snow") { weather=flag; continue; }
+        if (flag == "--physical-sky") { physicalSky=true; continue; }
         if (++i == argc)
             throw std::runtime_error("Missing value for " + flag);
         if (flag == "--quality")
@@ -38,10 +52,9 @@ int main(int argc, char **argv) try {
     gaze::Project scene;
     if (!project.empty())
         scene = gaze::Project::read(project);
+    for (auto &shot : scene.shots)configure(shot.camera);
     if (scene.script.starts_with("-- @procedural")) {
 #ifdef GAZE_PHYSICS
-        if (!fs::exists("shaders/post.frag"))
-            fs::current_path(fs::absolute(argv[0]).parent_path());
         return gaze::playProcedural(scene, project, capture, settings, width, height, view, seconds, fireAt);
 #else
         throw std::runtime_error("Procedural projects require GAZE_PHYSICS");
@@ -81,6 +94,7 @@ int main(int argc, char **argv) try {
             t = 0;
         }
         auto frame = runtime.evaluate(scene, t);
+        configure(frame.camera);
         if (!runtime.healthy())
             throw std::runtime_error(runtime.messages.back());
         renderer->sync(gaze::placements(frame.actors));

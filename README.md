@@ -10,6 +10,10 @@
 
 [Scene and Lua](Aurelia/Aurelia.gaze) · [Native driver](Aurelia/Strada.cpp) · [Asset credits](Aurelia/assets/SOURCES.md) · [Caldera city and gameplay video](#gaze-breakwater--caldera)
 
+## Shared renderer
+
+Build this branch alongside a matching Renderer 2 checkout of Gaze-engine. Place it in `../Gaze-engine` or pass `-DGAZE_ENGINE_ROOT=/absolute/path/to/Gaze-engine` when configuring CMake. The engine provides the renderer library, public scene headers and all shaders for both applications. CMake embeds GLSL at build time and rebuilds the library when shader sources change. No separate shader installation is necessary.
+
 ## Run Aurelia
 
 Use CMake 3.20+, a C++20 compiler and OpenGL 4.5. The first Aurelia build also needs internet access and Node.js 22+ with npx. The build downloads the pinned Ferrari model, checks the file hash and decodes it locally using glTF Transform. Its redistribution terms could not be verified, so the repository contains the importer in place of the model binary. Subsequent builds reuse the decoded file. No Node or network connection is required during play.
@@ -22,7 +26,7 @@ cmake --build build --config Release --target Aurelia --parallel 4
 ./build/bin/Aurelia
 ```
 
-With Visual Studio on Windows, launch `.\build\bin\Release\Aurelia.exe`. Keep the source folder in place. The Aurelia target loads its scene, shaders and assets there. The native driver populates the world at startup. Opening the shot file alone in a generic player only provides the camera definitions.
+With Visual Studio on Windows, launch `.\build\bin\Release\Aurelia.exe`. Keep the source folder in place. The Aurelia target loads its scene and assets there. The native driver populates the world at startup. Opening the shot file alone in a generic player only provides the camera definitions.
 
 | Input | Action |
 |---|---|
@@ -38,16 +42,19 @@ Default output is 1920 × 1080 on High. Use `--quality medium` or reduce resolut
 
 ```sh
 ./build/bin/Aurelia --quality ultra --camera 3 --demo
+./build/bin/Aurelia --quality high --hybrid-road --layered-paint --demo
 ./build/bin/Aurelia --size 1600 900 --quality medium --dry
 ./build/bin/Aurelia --camera 2 --demo --seconds 3.25 --capture hood.png
 ./build/bin/Aurelia --impact-test --seconds 1.21 --capture contact.png
 ```
 
+Use `--hybrid-road` for the wet film, local planar mirror and hierarchical screen reflections. The camera and driving inputs remain the same. Press T to compare wet and dry pavement. Medium and higher support screen rays and the road mirror. Low keeps the material response with the environment fallback. `--layered-paint` independently enables the clearcoat shader on compatible hardware.
+
 Driving input takes over from the demo. The native vehicle simulation runs at 120 Hz with at most eight catch-up steps. It uses a bicycle model with combined tire grip and damped pitch, roll and heave. Traffic follows lanes. Impacts deform the body visually and emit sparks and up to 48 dynamic fragments simulated by Gaze's Jolt integration. The vehicle itself uses simplified contact response. The renderer instances roadside meshes, switches median LOD at 38 m, culls distant foliage and uses BC1 for large opaque color maps on compatible hardware.
 
 ## راه‌اندازی فارسی
 
-برای اجرای صحنهٔ رانندگی، دستورهای بخش Run Aurelia را از ریشهٔ مخزن اجرا کنید. بار اول مدل فراری خودکار دریافت می‌شود. کلید C دوربین را تغییر می‌دهد، T جاده را خیس یا خشک می‌کند و R خودرو و ترافیک را به نقطهٔ شروع برمی‌گرداند. برای سایه‌ها و بازتاب‌های دقیق‌تر از گزینهٔ `--quality ultra` استفاده کنید.
+برای اجرای صحنهٔ رانندگی، دستورهای بخش Run Aurelia را از ریشهٔ مخزن اجرا کنید. بار اول مدل فراری خودکار دریافت می‌شود. کلید C دوربین را تغییر می‌دهد، T جاده را خیس یا خشک می‌کند و R خودرو و ترافیک را به نقطهٔ شروع برمی‌گرداند. برای مقایسهٔ بازتاب سطح جاده در حالت خشک و خیس، برنامه را با گزینهٔ `--hybrid-road` اجرا کنید و کلید T را بزنید. برای سایه‌ها و بازتاب‌های دقیق‌تر از گزینهٔ `--quality ultra` استفاده کنید.
 
 ---
 
@@ -74,7 +81,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel 4
 ```
 
-On Linux run `./build/GazeEngine`. With Visual Studio on Windows run `.\build\Release\GazeEngine.exe`. Launch from the repository root so the player can find the scene and shaders.
+On Linux run `./build/GazeEngine`. With Visual Studio on Windows run `.\build\Release\GazeEngine.exe`. Launch from the repository root so the player can find the scene and scripts.
 
 | Input | Action |
 |---|---|
@@ -100,3 +107,21 @@ For a headless Linux capture of the first impact, run
 از پوشهٔ اصلی پروژه بازی را اجرا کنید. با ماوس نشانه بگیرید و با کلیک چپ به ستون‌های ساختمان شلیک کنید. کلید ۲ بازپخش برخورد را نمایش می‌دهد. با ۱ به نمای اول‌شخص برگردید، با ۳ شهر را از بالا ببینید و با R شهر را بازسازی کنید.
 
 [Engine and dependency notices](LICENSES.txt)
+
+### Renderer integration checks
+
+Caldera and Aurelia link the same renderer target. Keep the two checkouts as siblings or configure the engine location explicitly. On Linux the following commands test the two game cameras without a window. The optional Aurelia build uses its documented model import.
+
+```sh
+cmake -S . -B build -DGAZE_ENGINE_ROOT=../Gaze-engine -DBUILD_TESTING=ON -DGAZE_TEST_AURELIA=ON
+cmake --build build --target gaze-player Aurelia --parallel 4
+ctest --test-dir build --output-on-failure
+```
+
+Pass `--layered-paint` to Aurelia to enable independent clearcoat and filtered metallic flakes on the vehicle. Without this option it uses the original paint response. The extra shader path needs 21 fragment texture units and falls back on less capable devices.
+
+For the lake in Aurelia use `--water optical` for reflection and refraction, `--water shore` for Gerstner displacement or `--water ocean` for a wind-driven FFT surface. These settings are optional. Medium and higher use the enhanced water interface on supported hardware. Low keeps the ordinary lake. The wave paths use the shared renderer and add sunlight focusing on submerged receivers. The player reads the same water controls from the project's camera settings.
+
+### Gaze Studio 0.6 source dependency
+
+Use the engine revision recorded in ENGINE_REVISION, or the matching source delivery, and configure with -DGAZE_ENGINE_ROOT pointing to it. Both applications use find_package(Gaze 0.6.0 EXACT) for one copy of Lua, Jolt, physics, the project runtime and embedded renderer. The editor is excluded. No car model is included for the optional Aurelia target. Supply the original local import according to Aurelia/assets/SOURCES.md before building it offline.

@@ -1,3 +1,4 @@
+#include "Canopy.hpp"
 #include "Display.hpp"
 #include "Runtime.hpp"
 #include "World.hpp"
@@ -147,17 +148,21 @@ struct Scene {
         for (auto &b : asset.batches) {
             if (pick >= 0 && b.source != pick)
                 continue;
-            for (auto id : {&b.color, &b.normal, &b.mr, &b.occlusion, &b.emission})
+            for (auto id : {&b.color, &b.normal, &b.mr, &b.occlusion, &b.emission, &b.coatWeightMap, &b.coatRoughMap, &b.coatNormalMap,
+                            &b.sheenMap, &b.sheenRoughMap, &b.directionMap, &b.specularMap, &b.specularColorMap, &b.heightMap})
                 if (*id >= 0)
                     *id += shift;
             b.source = source;
             b.meshName = tag;
             b.transforms = instances;
             if (tag == "Brush" || tag == "Meadow") {
+                b.response = tag == "Brush" ? Response::Brush : Response::Meadow;
                 b.tint *= V(.65, .79, .51);
                 b.cutoff = .37f;
+                b.alphaMode = gaze::AlphaMode::Mask;
             }
             if (tag == "Median" || tag == "MedianFar") {
+                b.response = tag == "Median" ? Response::MedianNear : Response::MedianFar;
                 surface(b, "brushed_concrete");
                 b.tint = V(.51, .48, .42);
             }
@@ -236,39 +241,41 @@ struct Scene {
             b.metallic = .06;
             b.roughness = .57;
             if (id == 43) {
-                b.name = "Vermilion";
+                b.response = Response::Paint;
                 b.tint = V(.83, .009, .004);
                 b.metallic = .24;
                 b.roughness = .25;
                 b.coat = .62;
                 b.coatRoughness = .145;
+                b.flakeCoverage = .28f;
+                b.flakeSize = .004f;
             }
             if (id == 36) {
-                b.name = "Glass";
+                b.response = Response::Glass;
                 b.alpha = .32f;
                 b.tint = V(.008, .015, .022);
                 b.metallic = .52;
                 b.roughness = .1;
             }
             if (id == 2 || id == 3) {
-                b.name = "Ruby";
+                b.response = Response::Brake;
                 b.tint = V(.25, .004, .001);
                 b.roughness = .22;
             }
             if (id == 20 || id == 21)
-                b.name = "Lamp";
+                b.response = Response::Lamp;
             if (id == 30 || id == 39 || id == 40) {
                 b.tint = V(.018, .021, .027);
                 b.metallic = .45;
             }
-            if (id == 37 || b.name == "metal_gray") {
-                b.name = "Chrome";
+            if (id == 37 || (id >= 6 && id <= 19)) {
+                b.response = Response::Chrome;
                 b.roughness = .255;
                 b.metallic = .78;
                 b.tint = V(.51, .52, .56);
             }
             if (id >= 32 && id <= 35) {
-                b.name = "Rubber";
+                b.response = Response::Rubber;
                 b.tint = V(.046, .044, .043);
                 b.roughness = .73;
             }
@@ -293,13 +300,13 @@ struct Scene {
                     m[3].z *= roadScale;
                 }
             }
-            if (b.name == "Asphalt") {
+            if (b.response == Response::Road) {
                 surface(b, "asphalt_03");
                 b.tint = V(.67, .67, .71);
                 for (auto &v : b.vertices)
                     v.uv *= roadScale;
             }
-            if (b.name == "Sward")
+            if (b.response == Response::Grass)
                 surface(b, "grass_ground");
             if (b.source == 1) {
                 surface(b, "metal_plate");
@@ -369,10 +376,10 @@ struct Scene {
             auto color = white;
             if (!part.wheel && crash.dent > 0)
                 color.a = -(crash.side > 0 ? 2 : 3) - crash.dent;
-            list.push_back({part.id, false, m, color});
+            list.push_back({part.id, false, m, color,1});
         }
         for (auto &p : crash.pieces)
-            list.push_back({fragment, true, scale(crash.physics.pose(p.id).matrix(), V(2)), white});
+            list.push_back({fragment, true, scale(crash.physics.pose(p.id).matrix(), V(2)), white,1+uint64_t(p.id)});
         int i = 0;
         for (auto &car : traffic.cars) {
             i++;
@@ -384,12 +391,13 @@ struct Scene {
             if (car.speed < 0)
                 m = rotate(m, pi<float>(), V(0, 1, 0));
             V colors[] = {{.18, .34, .6}, {1.4, 1.6, 1.9}, {.1, .12, .17}, {1.8, .89, .23}};
-            list.push_back({15, true, m, vec4(colors[i % 4], -.06)});
+            uint64_t id=uint64_t(i)*8;
+            list.push_back({15, true, m, vec4(colors[i % 4], -.06),id});
             for (float side : {-1.f, 1.f})
                 for (float end : {-1.f, 1.f}) {
                     mat4 w = translate(m, V(side * .86, .36, end * 1.39));
                     list.push_back(
-                        {side < 0 ? 16 : 17, true, rotate(w, -abs(car.along) / .366f, V(1, 0, 0)), white});
+                        {side < 0 ? 16 : 17, true, rotate(w, -abs(car.along) / .366f, V(1, 0, 0)), white,id+(end>0?1:2)});
                 }
         }
         graphics.sync(list);
@@ -436,7 +444,10 @@ int main(int argc, char **argv) try {
     int w = 1920, h = 1080, cam = 1, quality = 2;
     float time = 0, start = spawn, wet = .68f;
     fs::path file;
-    bool demo = false, crashTest = false;
+    Climate climate=Sun;
+    int waveMode=-1;
+    bool vegetation=false;
+    bool demo = false, crashTest = false, layeredPaint=false, hybridRoad=false, physicalSky=false;
     for (int i = 1; i < argc; i++) {
         std::string flag = argv[i];
         auto next = [&]() {
@@ -455,6 +466,25 @@ int main(int argc, char **argv) try {
             time = std::stof(next());
         else if (flag == "--start")
             start = std::stof(next());
+        else if (flag == "--rain") {
+            climate=Rain;
+            wet=1.f;
+        } else if (flag == "--snow") {
+            climate=Snow;
+            wet=0.f;
+        } else if (flag == "--physical-sky")
+            physicalSky=true;
+        else if (flag == "--vegetation")vegetation=true;
+        else if (flag == "--water") {
+            std::string mode=next();
+            if(mode=="optical")waveMode=0;
+            else if(mode=="shore")waveMode=1;
+            else if(mode=="ocean")waveMode=2;
+            else throw std::runtime_error("Expected optical, shore or ocean for --water");
+        } else if (flag == "--hybrid-road")
+            hybridRoad=true;
+        else if (flag == "--layered-paint")
+            layeredPaint=true;
         else if (flag == "--quality")
             quality = qualityIndex(next());
         else if (flag == "--demo")
@@ -482,6 +512,7 @@ int main(int argc, char **argv) try {
         race.car.offset = 2.54f;
         fleet.reset(race.car.along);
         debris.reset();
+        if(climate!=Sun)race.weather.preset(climate);
         race.weather.hour = 17.4f;
         race.weather.mist = .038f;
         race.weather.wet = wet;
@@ -501,13 +532,37 @@ int main(int argc, char **argv) try {
     for (int i = 0; i < int(time * 120); i++)
         step({});
     Scene scene(road);
+    if(vegetation) {
+        gaze::prepareConifers(scene.data);
+        for(auto &b:scene.data.batches) {
+            if(b.response!=Response::Brush && b.response!=Response::Meadow)continue;
+            float height=0;
+            for(const auto &v:b.vertices)height=std::max(height,v.p.y);
+            if(height<=0)continue;
+            b.foliage={height,b.response==Response::Brush?.051f:.106f};
+            b.faces=gaze::Faces::Both;
+            b.thickness=.0003f;b.extinction={2980,1310,4340};b.subsurface=.65f;
+        }
+    }
     Display display;
     display.start(w, h, !file.empty());
-    auto graphics = createOpenGL(scene.data, {true, true, quality, true});
+    auto graphics = createOpenGL(scene.data, {true, true, quality, true, layeredPaint});
     auto window = display.win;
     auto render = [&]() {
         scene.draw(*graphics, race, fleet, debris);
-        return graphics->draw(director.view(race), w, h, race.clock);
+        Camera camera=director.view(race);
+        camera.graphics.physicalSky=physicalSky;
+        if(waveMode>=0) {
+            camera.graphics.interfaceWater.enabled=true;
+            camera.graphics.interfaceWater.waveMode=waveMode;
+        }
+        camera.graphics.precipitation.enabled=climate!=Sun;
+        camera.graphics.precipitation.temperature=climate==Snow?-6.f:10.f;
+        if(hybridRoad) {
+            camera.graphics.hybridRoad=true;
+            camera.graphics.screenReflections=true;
+        }
+        return graphics->draw(camera, w, h, race.clock);
     };
     Sound sound;
     if (!file.empty()) {

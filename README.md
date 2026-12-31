@@ -1,3 +1,11 @@
+# Gaze projects
+
+**[Five playable projects and video gallery](projects)** · [Windows downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Games-windows-x64.zip) · [Linux downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Games-linux-x64.zip) · [Gaze engine and Studio](https://github.com/ataee-dev/Gaze-engine/releases/tag/v0.6.0-preview)
+
+[![Coastal Skies](projects/images/CoastalSkies/menu.jpg)](projects)
+
+[Flight video](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Coastal-Skies.mp4) · [All downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/tag/games-0.6-preview)
+
 # Gaze Breakwater · Aurelia
 
 **Strada del Lago** is a 2.66 km mountain highway in Gaze Engine. Drive the open-top Ferrari 458 through traffic along the lakeshore as the last sunlight reaches the road. Switch to the hood camera for a close view of the wet surface or let the orbit camera circle the car.

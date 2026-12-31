@@ -1,10 +1,10 @@
 # Gaze projects
 
-**[Five playable projects and video gallery](projects)** · [Windows downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Games-windows-x64.zip) · [Linux downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Games-linux-x64.zip) · [Gaze engine and Studio](https://github.com/ataee-dev/Gaze-engine/releases/tag/v0.6.0-preview)
+**[Five playable projects and video gallery](projects)** · [Windows downloads](https://raw.githubusercontent.com/ataee-dev/Gaze-Breakwater/refs/tags/downloads-0.6/Games-windows-x64.zip) · [Linux downloads](https://raw.githubusercontent.com/ataee-dev/Gaze-Breakwater/refs/tags/downloads-0.6/Games-linux-x64.zip) · [Gaze engine and Studio](https://github.com/ataee-dev/Gaze-engine/releases/tag/v0.6.0-preview)
 
 [![Coastal Skies](projects/images/CoastalSkies/menu.jpg)](projects)
 
-[Flight video](https://github.com/ataee-dev/Gaze-Breakwater/releases/download/games-0.6-preview/Coastal-Skies.mp4) · [All downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/tag/games-0.6-preview)
+[Flight video](https://raw.githubusercontent.com/ataee-dev/Gaze-Breakwater/refs/tags/downloads-0.6/Coastal-Skies.mp4) · [All downloads](https://github.com/ataee-dev/Gaze-Breakwater/releases/tag/games-0.6-preview)
 
 # Gaze Breakwater · Aurelia
 
